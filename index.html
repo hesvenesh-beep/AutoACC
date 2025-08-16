@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AutoSheet</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    input, select {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ccc;
+      text-align: left;
+    }
+    .summary {
+      margin-top: 20px;
+    }
+    button {
+      padding: 10px 15px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AutoSheet</h1>
+
+    <input type="number" id="amount" placeholder="Enter amount" />
+    <input type="text" id="label" placeholder="Enter label (e.g., Rent)" />
+    <select id="type">
+      <option value="expense">Expense</option>
+      <option value="income">Income</option>
+    </select>
+    <button onclick="addEntry()">Add Entry</button>
+    <button onclick="exportCSV()">Export CSV</button>
+
+    <div class="summary">
+      <p><strong>Total Income:</strong> $<span id="total-income">0</span></p>
+      <p><strong>Total Expenses:</strong> $<span id="total-expense">0</span></p>
+      <p><strong>Balance:</strong> $<span id="balance">0</span></p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Amount</th>
+          <th>Label</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody id="entry-table">
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem("autosheet-entries")) || [];
+
+    function saveEntries() {
+      localStorage.setItem("autosheet-entries", JSON.stringify(entries));
+    }
+
+    function updateTable() {
+      const table = document.getElementById("entry-table");
+      const incomeEl = document.getElementById("total-income");
+      const expenseEl = document.getElementById("total-expense");
+      const balanceEl = document.getElementById("balance");
+
+      table.innerHTML = "";
+      let totalIncome = 0;
+      let totalExpense = 0;
+
+      entries.forEach(entry => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>$${entry.amount.toFixed(2)}</td>
+          <td>${entry.label}</td>
+          <td>${entry.type}</td>
+        `;
+        table.appendChild(row);
+
+        if (entry.type === "income") {
+          totalIncome += entry.amount;
+        } else {
+          totalExpense += entry.amount;
+        }
+      });
+
+      incomeEl.textContent = totalIncome.toFixed(2);
+      expenseEl.textContent = totalExpense.toFixed(2);
+      balanceEl.textContent = (totalIncome - totalExpense).toFixed(2);
+    }
+
+    function addEntry() {
+      const amount = parseFloat(document.getElementById("amount").value);
+      const label = document.getElementById("label").value.trim();
+      const type = document.getElementById("type").value;
+
+      if (isNaN(amount) || !label) {
+        alert("Please enter valid amount and label.");
+        return;
+      }
+
+      entries.push({ amount, label, type });
+      saveEntries();
+      updateTable();
+
+      document.getElementById("amount").value = "";
+      document.getElementById("label").value = "";
+    }
+
+    function exportCSV() {
+      let csv = "Amount,Label,Type\n";
+      entries.forEach(entry => {
+        csv += `${entry.amount},${entry.label},${entry.type}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "autosheet.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    updateTable();
+  </script>
+</body>
+</html>
